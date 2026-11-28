@@ -1,0 +1,33 @@
+/* Ajustes para Laravel: aquí navegamos con <a>, el prototipo usaba <button> */
+a.btn, a.act { display: inline-block; text-decoration: none; }
+
+.side nav a {
+    display: block;
+    text-decoration: none;
+    color: #fff;
+    text-align: left;
+    font: 500 1.15rem Fredoka;
+    padding: 10px 4px;
+}
+.side nav a.on { font-weight: 700; }
+
+
+
+/*añadiendo nuevo diseño*/
+/* Vinculaciones: dos listas para elegir y un botón en medio */
+.link-grid {
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    gap: 18px; align-items: center; margin-bottom: 8px;
+}
+.link-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 22px; }
+
+.pick { position: relative; display: block; margin: 0 0 10px; }
+.pick input { position: absolute; opacity: 0; width: 0; height: 0; padding: 0; border: 0; }
+.pick span {
+    display: block; padding: 12px 14px; font-size: .85rem; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink);
+}
+.pick input:checked + span { background: var(--mint); border-color: var(--mint); }
+.pick input:focus-visible + span { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+@media (max-width: 820px) { .link-grid { grid-template-columns: 1fr; } }
