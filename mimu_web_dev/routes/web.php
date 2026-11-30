@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ActivationController;
 
+// Controlador compartido de archivado
+
+use App\Http\Controllers\ContentArchiveController;
+
 // Controladores del docente
 
 use App\Http\Controllers\Teacher\HomeController as TeacherHomeController;
@@ -29,6 +33,7 @@ use App\Http\Controllers\Admin\LinkController;
 use App\Http\Controllers\Admin\TeacherController;
 use App\Http\Controllers\Admin\CommunicationController as AdminCommunicationController;
 
+
 // ========================================
 // PÁGINAS PÚBLICAS
 // ========================================
@@ -47,7 +52,7 @@ Route::post('/login', [
   ->name('login.store');
 
 
-  // ========================================
+// ========================================
 // RECUPERACIÓN DE CONTRASEÑA WEB
 // ========================================
 
@@ -68,6 +73,7 @@ Route::get('/restablecer-contrasena', function () {
         ->header('Referrer-Policy', 'no-referrer');
 
 })->name('password.reset');
+
 
 Route::post('/logout', [
     LoginController::class,
@@ -182,6 +188,7 @@ Route::prefix('docente')
                     'index'
                 ])->name('index');
 
+
                 // Formulario de creación
 
                 Route::get('/crear', [
@@ -189,12 +196,14 @@ Route::prefix('docente')
                     'create'
                 ])->name('create');
 
+
                 // Guardar nueva tarea
 
                 Route::post('/', [
                     TaskController::class,
                     'store'
                 ])->name('store');
+
 
                 // Detalles de la tarea
 
@@ -204,6 +213,16 @@ Route::prefix('docente')
                 ])->whereUuid('task')
                   ->name('show');
 
+
+// Archivar, restaurar y eliminar borrador
+
+                Route::patch('/{task}/gestionar', [
+                    TaskController::class,
+                    'manageArchive'
+                ])->whereUuid('task')
+                  ->name('manage');
+
+
                 // Formulario de edición
 
                 Route::get('/{task}/editar', [
@@ -211,6 +230,7 @@ Route::prefix('docente')
                     'edit'
                 ])->whereUuid('task')
                   ->name('edit');
+
 
                 // Actualizar tarea
 
@@ -220,6 +240,7 @@ Route::prefix('docente')
                 ])->whereUuid('task')
                   ->name('update');
 
+
                 // Publicar borrador
 
                 Route::post('/{task}/publicar', [
@@ -227,6 +248,7 @@ Route::prefix('docente')
                     'publish'
                 ])->whereUuid('task')
                   ->name('publish');
+
 
                 // Actualizar cumplimiento
 
@@ -321,6 +343,7 @@ Route::prefix('docente')
             'mensajes'
         ])->name('communications.index');
 
+
         // Formulario de creación
 
         Route::get('/{module}/crear', [
@@ -332,6 +355,7 @@ Route::prefix('docente')
             'mensajes'
         ])->name('communications.create');
 
+
         // Guardar comunicación
 
         Route::post('/{module}', [
@@ -342,6 +366,7 @@ Route::prefix('docente')
             'calendario',
             'mensajes'
         ])->name('communications.store');
+
 
         // Editar borrador
 
@@ -355,6 +380,7 @@ Route::prefix('docente')
         ])->whereUuid('id')
           ->name('communications.edit');
 
+
         // Actualizar o publicar
 
         Route::put('/{module}/{id}', [
@@ -366,6 +392,22 @@ Route::prefix('docente')
             'mensajes'
         ])->whereUuid('id')
           ->name('communications.update');
+
+
+        // ========================================
+        // NUEVO: GESTIÓN DE PUBLICACIONES
+        // Archivar, restaurar, retirar y eliminar
+        // ========================================
+
+        Route::patch('/{module}/{id}/gestionar', [
+            ContentArchiveController::class,
+            'teacher'
+        ])->whereIn('module', [
+            'avisos',
+            'calendario',
+            'mensajes'
+        ])->whereUuid('id')
+          ->name('communications.manage');
 
     });
 
@@ -454,8 +496,6 @@ Route::prefix('admin')
         ])->name('teachers.store');
 
 
-
-        // ========================================
         // ========================================
         // SUPERVISIÓN ACADÉMICA
         // ========================================
@@ -488,8 +528,6 @@ Route::prefix('admin')
 
 
         // ========================================
-       
-        // ========================================
         // SEGUIMIENTO DIARIO DEL ADMINISTRADOR
         // ========================================
 
@@ -503,6 +541,8 @@ Route::prefix('admin')
         // AVISOS, CALENDARIO Y MENSAJES
         // ========================================
 
+        // Listado de comunicaciones
+
         Route::get('/{module}', [
             AdminCommunicationController::class,
             'index'
@@ -512,6 +552,8 @@ Route::prefix('admin')
             'mensajes'
         ])->name('communications.index');
 
+
+        // Formulario de creación
 
         Route::get('/{module}/crear', [
             AdminCommunicationController::class,
@@ -523,6 +565,8 @@ Route::prefix('admin')
         ])->name('communications.create');
 
 
+        // Guardar comunicación
+
         Route::post('/{module}', [
             AdminCommunicationController::class,
             'store'
@@ -532,6 +576,8 @@ Route::prefix('admin')
             'mensajes'
         ])->name('communications.store');
 
+
+        // Editar borrador
 
         Route::get('/{module}/{id}/editar', [
             AdminCommunicationController::class,
@@ -544,6 +590,8 @@ Route::prefix('admin')
           ->name('communications.edit');
 
 
+        // Actualizar o publicar
+
         Route::put('/{module}/{id}', [
             AdminCommunicationController::class,
             'update'
@@ -555,6 +603,19 @@ Route::prefix('admin')
           ->name('communications.update');
 
 
-          
+        // ========================================
+        // NUEVO: GESTIÓN DE PUBLICACIONES
+        // Archivar, restaurar, retirar y eliminar
+        // ========================================
+
+        Route::patch('/{module}/{id}/gestionar', [
+            ContentArchiveController::class,
+            'admin'
+        ])->whereIn('module', [
+            'avisos',
+            'calendario',
+            'mensajes'
+        ])->whereUuid('id')
+          ->name('communications.manage');
 
     });

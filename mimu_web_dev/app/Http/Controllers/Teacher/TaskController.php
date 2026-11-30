@@ -114,7 +114,34 @@ class TaskController extends Controller
             $institutionId
         )->keyBy('id');
 
-        $tasks = $this->taskQuery($request, $data)
+        $request->validate([
+            'archive' => [
+                'nullable',
+                Rule::in(['active', 'archived', 'all']),
+            ],
+        ]);
+
+        $archive = $request->input('archive') ?? 'active';
+
+        $query = $this->taskQuery($request, $data);
+
+        $activeCount = (clone $query)
+            ->whereNull('archived_at')
+            ->count();
+
+        $archivedCount = (clone $query)
+            ->whereNotNull('archived_at')
+            ->count();
+
+        $totalCount = $activeCount + $archivedCount;
+
+        if ($archive === 'active') {
+            $query->whereNull('archived_at');
+        } elseif ($archive === 'archived') {
+            $query->whereNotNull('archived_at');
+        }
+
+        $tasks = $query
             ->orderByDesc('created_at')
             ->get();
 
@@ -157,6 +184,11 @@ class TaskController extends Controller
         );
 
         return view('teacher.tasks.index', [
+
+            'archive' => $archive,
+            'activeCount' => $activeCount,
+            'archivedCount' => $archivedCount,
+            'totalCount' => $totalCount,
             'tasks' => $tasks,
 
             'publishedCount' => $published->count(),
@@ -564,6 +596,12 @@ class TaskController extends Controller
             );
 
             abort_unless(
+    !$record->archived_at,
+    409,
+    'Restaura la tarea antes de publicarla.'
+);
+
+            abort_unless(
                 $record->publication_status === 'DRAFT',
                 409,
                 'La tarea no está en borrador.'
@@ -697,6 +735,12 @@ class TaskController extends Controller
         );
 
         abort_unless(
+    !$record->archived_at,
+    409,
+    'Restaura la tarea antes de editarla.'
+);
+
+        abort_unless(
             in_array(
                 $record->publication_status,
                 ['DRAFT', 'PUBLISHED'],
@@ -763,6 +807,12 @@ class TaskController extends Controller
                 $task,
                 true
             );
+
+            abort_unless(
+    !$record->archived_at,
+    409,
+    'Restaura la tarea antes de actualizarla.'
+);
 
             abort_unless(
                 in_array(
@@ -845,6 +895,12 @@ class TaskController extends Controller
             );
 
             abort_unless(
+    !$record->archived_at,
+    409,
+    'Restaura la tarea antes de modificar sus entregas.'
+);
+
+            abort_unless(
                 $record->publication_status === 'PUBLISHED'
                 && $record->published_at
                 && Carbon::parse($record->published_at)->lte(now()),
@@ -887,5 +943,136 @@ class TaskController extends Controller
                 'status',
                 'Estado de entrega actualizado.'
             );
+    }
+
+        // ========================================
+    // ARCHIVAR, RESTAURAR Y ELIMINAR BORRADOR
+    // ========================================
+
+    public function manageArchive(
+        Request $request,
+        TeacherDataService $data,
+        WebAccessService $access,
+        string $task
+    ): RedirectResponse {
+
+        $validated = $request->validate([
+            'action' => [
+                'required',
+                Rule::in(['archive', 'restore', 'delete']),
+            ],
+        ]);
+
+        $institutionId = $this->institution($request);
+
+        $message = DB::transaction(function () use (
+            $request,
+            $data,
+            $access,
+            $task,
+            $validated,
+            $institutionId
+        ) {
+
+            $this->validateAccess($request, $access);
+
+            $record = $this->task(
+                $request,
+                $data,
+                $task,
+                true
+            );
+
+            $query = DB::table('tasks')
+                ->where('id', $record->id)
+                ->where('institution_id', $institutionId);
+
+            $deliveries = DB::table('task_assignments')
+                ->where('institution_id', $institutionId)
+                ->where('task_id', $record->id);
+
+            if ($validated['action'] === 'archive') {
+
+                if ($record->archived_at) {
+                    return 'La tarea ya está archivada.';
+                }
+
+                if (
+                    $record->publication_status !== 'PUBLISHED'
+                    || !$record->published_at
+                    || Carbon::parse($record->published_at)->gt(now())
+                ) {
+
+                    throw ValidationException::withMessages([
+                        'action' =>
+                            'Solo se pueden archivar tareas publicadas.',
+                    ]);
+                }
+
+                if (
+                    (clone $deliveries)
+                        ->where('status', 'PENDING')
+                        ->exists()
+                ) {
+
+                    throw ValidationException::withMessages([
+                        'action' =>
+                            'No puedes archivar una tarea con entregas pendientes.',
+                    ]);
+                }
+
+                $query->update([
+                    'archived_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return 'Tarea archivada correctamente.';
+            }
+
+            if ($validated['action'] === 'restore') {
+
+                $query->update([
+                    'archived_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+                return 'Tarea restaurada correctamente.';
+            }
+
+            if ($validated['action'] === 'delete') {
+
+                if (
+                    $record->publication_status !== 'DRAFT'
+                    || $record->published_at
+                    || $deliveries->exists()
+                ) {
+
+                    throw ValidationException::withMessages([
+                        'action' =>
+                            'Solo puedes eliminar borradores que nunca se han publicado.',
+                    ]);
+                }
+
+                DB::table('task_recipients')
+                    ->where('institution_id', $institutionId)
+                    ->where('task_id', $record->id)
+                    ->delete();
+
+                $query->delete();
+
+                return 'Borrador eliminado correctamente.';
+            }
+
+            abort(422);
+
+        });
+
+        return redirect()
+            ->route('teacher.tasks.index', [
+                'archive' => $validated['action'] === 'restore'
+                    ? 'archived'
+                    : 'active',
+            ])
+            ->with('status', $message);
     }
 }

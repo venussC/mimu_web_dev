@@ -103,8 +103,47 @@ class CommunicationController extends Controller
 ) {
     $c = $this->context($request, $data, $module);
 
+        $validatedArchive = $request->validate([
+            'archive' => 'nullable|in:active,archived,all'
+        ]);
+
+        $archive = $validatedArchive['archive'] ?? 'active';
+
+        $query = $this->own($c);
+
+        $activeCount = (clone $query)
+            ->whereNull('archived_at')->count();
+
+        $archivedCount = (clone $query)
+            ->whereNotNull('archived_at')->count();
+
+        $totalCount = $activeCount + $archivedCount;
+
+        if ($archive === 'active') {
+            $query->whereNull('archived_at');
+        } elseif ($archive === 'archived') {
+            $query->whereNotNull('archived_at');
+        }
+
+        $c += compact(
+            'archive',
+            'activeCount',
+            'archivedCount',
+            'totalCount'
+        );
+
     // Calendario mensual
-    if ($module === 'calendario') {
+    if ($module === 'calendario' && $archive === 'archived') {
+
+            $archivedEvents = (clone $query)
+                ->orderByDesc('archived_at')
+                ->paginate(20)
+                ->withQueryString();
+
+            $c['archivedEvents'] = $archivedEvents;
+        }
+
+        if ($module === 'calendario') {
 
         $today = Carbon::now($c['timezone']);
 
@@ -140,9 +179,9 @@ class CommunicationController extends Controller
         }
 
         // Consultar eventos que coincidan con el mes,
-        // incluyendo actividades de varios días.
+        // incluyendo actividades de varios dÃ­as.
 
-        $items = $this->own($c)
+        $items = $query
 
             ->where(
                 'starts_at',
@@ -222,9 +261,9 @@ class CommunicationController extends Controller
 
     // Avisos y mensajes conservan su funcionamiento.
 
-    $items = $this->own($c)
+    $items = $query
         ->orderByDesc('created_at')
-        ->paginate(20);
+        ->paginate(20)->withQueryString();
 
     return view(
         'teacher.communications.index',
@@ -397,7 +436,7 @@ class CommunicationController extends Controller
 
                 throw ValidationException::withMessages([
                     'targets' =>
-                        'Los destinatarios ya no están asignados.'
+                        'Los destinatarios ya no estÃ¡n asignados.'
                 ]);
             }
 

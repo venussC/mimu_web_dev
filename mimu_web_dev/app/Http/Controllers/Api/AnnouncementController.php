@@ -16,6 +16,15 @@ class AnnouncementController extends Controller
         SchoolDataService $school
     ) {
 
+        $validated = $request->validate([
+            'view' => [
+                'nullable',
+                'in:ACTIVE,ARCHIVED,ALL'
+            ],
+        ]);
+
+        $view = $validated['view'] ?? 'ACTIVE';
+
         $user = $request->user();
 
         $record = $access->find(
@@ -23,12 +32,31 @@ class AnnouncementController extends Controller
             $student
         );
 
-        $announcements = $school
-
+        $base = $school
             ->communications(
                 $user,
                 $record,
                 'announcements'
+            );
+
+        $active = (clone $base)
+            ->whereNull('c.archived_at')
+            ->count();
+
+        $archived = (clone $base)
+            ->whereNotNull('c.archived_at')
+            ->count();
+
+        $announcements = (clone $base)
+
+            ->when(
+                $view === 'ACTIVE',
+                fn ($q) => $q->whereNull('c.archived_at')
+            )
+
+            ->when(
+                $view === 'ARCHIVED',
+                fn ($q) => $q->whereNotNull('c.archived_at')
             )
 
             ->leftJoin(
@@ -44,6 +72,7 @@ class AnnouncementController extends Controller
                 'c.message_body',
                 'c.published_at',
                 'c.updated_at',
+                'c.archived_at',
                 'u.name as author_name',
                 'u.last_name as author_last_name'
             )
@@ -57,6 +86,12 @@ class AnnouncementController extends Controller
                 return [
 
                     'id' => $announcement->id,
+
+                    'is_archived' =>
+                        $announcement->archived_at !== null,
+
+                    'archived_at' =>
+                        $announcement->archived_at,
 
                     'title' => $announcement->title,
 
@@ -82,6 +117,14 @@ class AnnouncementController extends Controller
             'success' => true,
 
             'student_id' => $record->id,
+
+            'view' => $view,
+
+            'counters' => [
+                'active' => $active,
+                'archived' => $archived,
+                'total' => $active + $archived,
+            ],
 
             'total' => $announcements->count(),
 

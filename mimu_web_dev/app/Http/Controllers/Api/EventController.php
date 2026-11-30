@@ -19,6 +19,11 @@ class EventController extends Controller
 
         $validated = $request->validate([
 
+            'view' => [
+                'nullable',
+                'in:ACTIVE,ARCHIVED,ALL'
+            ],
+
             'month' => [
                 'nullable',
                 'integer',
@@ -37,6 +42,8 @@ class EventController extends Controller
             ],
 
         ]);
+
+        $view = $validated['view'] ?? 'ALL';
 
         $user = $request->user();
 
@@ -98,6 +105,16 @@ class EventController extends Controller
                 'events'
             )
 
+            ->when(
+                $view === 'ACTIVE',
+                fn ($q) => $q->whereNull('c.archived_at')
+            )
+
+            ->when(
+                $view === 'ARCHIVED',
+                fn ($q) => $q->whereNotNull('c.archived_at')
+            )
+
             ->where(
                 'c.starts_at',
                 '<=',
@@ -139,6 +156,7 @@ class EventController extends Controller
                 'c.starts_at',
                 'c.ends_at',
                 'c.location',
+                'c.archived_at',
                 'u.name as author_name',
                 'u.last_name as author_last_name'
             )
@@ -164,6 +182,12 @@ class EventController extends Controller
                 return [
 
                     'id' => $event->id,
+
+                    'is_archived' =>
+                        $event->archived_at !== null,
+
+                    'archived_at' =>
+                        $event->archived_at,
 
                     'title' => $event->title,
 

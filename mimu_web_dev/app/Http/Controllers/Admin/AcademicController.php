@@ -92,33 +92,91 @@ class AcademicController extends Controller
     }
 
     public function tasks(Request $request)
-    {
-        $institutionId = $this->institution($request);
+{
+    $institutionId = $this->institution($request);
 
-        $items = $this->academicQuery(
-            'tasks',
-            $institutionId
-        )
-            ->select(
-                'a.*',
-                'g.name as group_name',
-                'gl.name as grade_name',
-                'su.name as subject_name',
-                'u.name as teacher_name',
-                'u.last_name as teacher_last_name'
-            )
-            ->orderByDesc('a.created_at')
-            ->paginate(20);
+    $archive = $request->query('archive', 'active');
 
-        $module = 'tareas';
-        $title = 'Supervisión de tareas';
-
-        return view('admin.academic.list', compact(
-            'items',
-            'module',
-            'title'
-        ));
+    if (!in_array($archive, ['active', 'archived', 'all'], true)) {
+        $archive = 'active';
     }
+
+    $query = $this->academicQuery(
+        'tasks',
+        $institutionId
+    );
+
+    $activeCount = (clone $query)
+        ->whereNull('a.archived_at')
+        ->count();
+
+    $archivedCount = (clone $query)
+        ->whereNotNull('a.archived_at')
+        ->count();
+
+    $totalCount = $activeCount + $archivedCount;
+
+    if ($archive === 'active') {
+        $query->whereNull('a.archived_at');
+    } elseif ($archive === 'archived') {
+        $query->whereNotNull('a.archived_at');
+    }
+
+    $items = $query
+        ->select(
+            'a.*',
+            'g.name as group_name',
+            'gl.name as grade_name',
+            'su.name as subject_name',
+            'u.name as teacher_name',
+            'u.last_name as teacher_last_name'
+        )
+        ->selectSub(function ($q) {
+            $q->from('task_assignments as d')
+                ->selectRaw('COUNT(*)')
+                ->whereColumn('d.task_id', 'a.id')
+                ->whereColumn(
+                    'd.institution_id',
+                    'a.institution_id'
+                );
+        }, 'total_deliveries')
+        ->selectSub(function ($q) {
+            $q->from('task_assignments as d')
+                ->selectRaw('COUNT(*)')
+                ->whereColumn('d.task_id', 'a.id')
+                ->whereColumn(
+                    'd.institution_id',
+                    'a.institution_id'
+                )
+                ->where('d.status', 'SUBMITTED');
+        }, 'submitted_deliveries')
+        ->selectSub(function ($q) {
+            $q->from('task_assignments as d')
+                ->selectRaw('COUNT(*)')
+                ->whereColumn('d.task_id', 'a.id')
+                ->whereColumn(
+                    'd.institution_id',
+                    'a.institution_id'
+                )
+                ->where('d.status', 'PENDING');
+        }, 'pending_deliveries')
+        ->orderByDesc('a.created_at')
+        ->paginate(20)
+        ->withQueryString();
+
+    $module = 'tareas';
+    $title = 'Supervisión de tareas';
+
+    return view('admin.academic.list', compact(
+        'items',
+        'module',
+        'title',
+        'archive',
+        'activeCount',
+        'archivedCount',
+        'totalCount'
+    ));
+}
 
     public function assessments(Request $request)
     {

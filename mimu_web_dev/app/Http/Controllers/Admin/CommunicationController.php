@@ -141,6 +141,7 @@ class CommunicationController extends Controller
         $c = $this->context($request, $module);
 
         $request->validate([
+            'archive' => ['nullable', Rule::in(['active', 'archived', 'all'])],
             'search' => ['nullable', 'string', 'max:100'],
             'origin' => ['nullable', Rule::in(['own', 'others'])],
             'status' => [
@@ -202,6 +203,31 @@ class CommunicationController extends Controller
             $query->where('a.publication_status', $status);
         }
 
+        $archive = $request->input('archive') ?? 'active';
+
+        $activeCount = (clone $query)
+            ->whereNull('a.archived_at')
+            ->count();
+
+        $archivedCount = (clone $query)
+            ->whereNotNull('a.archived_at')
+            ->count();
+
+        $totalCount = $activeCount + $archivedCount;
+
+        if ($archive === 'active') {
+            $query->whereNull('a.archived_at');
+        } elseif ($archive === 'archived') {
+            $query->whereNotNull('a.archived_at');
+        }
+
+        $c += compact(
+            'archive',
+            'activeCount',
+            'archivedCount',
+            'totalCount'
+        );
+
         $total = (clone $query)->count();
 
         $published = (clone $query)
@@ -225,6 +251,16 @@ class CommunicationController extends Controller
         | Calendario mensual
         |--------------------------------------------------------------------------
         */
+
+        if ($module === 'calendario' && $archive === 'archived') {
+
+            $archivedEvents = (clone $query)
+                ->orderByDesc('a.archived_at')
+                ->paginate(20)
+                ->withQueryString();
+
+            $c['archivedEvents'] = $archivedEvents;
+        }
 
         if ($module === 'calendario') {
 

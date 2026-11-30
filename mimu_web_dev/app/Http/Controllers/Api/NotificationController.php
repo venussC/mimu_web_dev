@@ -260,4 +260,75 @@ class NotificationController extends Controller
 
         ]);
     }
+
+    // RETIRAR UNA NOTIFICACION PERSONAL
+
+    public function dismiss(
+        Request $request,
+        string $notification,
+        NotificationService $notifications
+    ) {
+
+        $user = $request->user();
+
+        return DB::transaction(function () use (
+            $user,
+            $notification,
+            $notifications
+        ) {
+
+            $record = $notifications
+                ->authorizedNotifications($user)
+                ->where('id', $notification)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless(
+                $record,
+                404,
+                'Notificacion no encontrada.'
+            );
+
+            $notifications
+                ->authorizedNotifications($user)
+                ->where('id', $notification)
+                ->update([
+                    'dismissed_at' => now(),
+                ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Notificacion retirada.',
+                'notification_id' => $record->id,
+                'is_dismissed' => true,
+                'unread_notifications' =>
+                    $notifications->unreadCount($user),
+            ]);
+        });
+    }
+
+    // LIMPIAR TODAS LAS NOTIFICACIONES PERSONALES
+
+    public function dismissAll(
+        Request $request,
+        NotificationService $notifications
+    ) {
+
+        $user = $request->user();
+
+        $updated = $notifications
+            ->authorizedNotifications($user)
+            ->update([
+                'dismissed_at' => now(),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bandeja de notificaciones limpiada.',
+            'updated' => $updated,
+            'unread_notifications' =>
+                $notifications->unreadCount($user),
+        ]);
+    }
+
 }

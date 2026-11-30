@@ -6,6 +6,8 @@
 
 @include('teacher.communications.styles')
 
+@include('teacher.communications.archive-filters')
+
 <style>
 
     /* ========================================
@@ -452,7 +454,13 @@
      CALENDARIO MENSUAL
 ======================================== --}}
 
-@if($module === 'calendario')
+@if($module === 'calendario' && ($archive ?? 'active') === 'archived')
+
+    @include('shared.archived-events', [
+        'historyRole' => 'teacher'
+    ])
+
+@elseif($module === 'calendario')
 
     @php
 
@@ -987,7 +995,8 @@
 
                     @endif
 
-                </article>
+                @include('teacher.communications.archive-actions')
+</article>
 
             @empty
 
@@ -1112,7 +1121,8 @@
 
             @endif
 
-        </article>
+        @include('teacher.communications.archive-actions')
+</article>
 
     @empty
 
@@ -1137,7 +1147,7 @@
 
             </svg>
 
-            <h3>Todavía no tienes publicaciones</h3>
+            <h3>{{ ($archive ?? "active") === "archived" ? "No tienes publicaciones archivadas" : "Todavía no tienes publicaciones" }}</h3>
 
             <p>
 

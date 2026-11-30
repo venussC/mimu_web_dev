@@ -300,15 +300,18 @@ class SchoolDataService
     |--------------------------------------------------------------------------
     */
 
-    public function unreadMessages(
+        public function unreadMessages(
         User $user,
         $student
     ) {
+
         return $this->communications(
             $user,
             $student,
             'messages'
         )
+
+        // Excluir mensajes que ya fueron leídos.
 
         ->whereNotExists(
             function ($query) use ($user) {
@@ -329,6 +332,32 @@ class SchoolDataService
 
                     ->where(
                         'mr.user_id',
+                        $user->id
+                    );
+            }
+        )
+
+        // Excluir mensajes archivados por el tutor.
+
+        ->whereNotExists(
+            function ($query) use ($user) {
+
+                $query->selectRaw('1')
+
+                    ->from('message_archives as ma')
+
+                    ->whereColumn(
+                        'ma.message_id',
+                        'c.id'
+                    )
+
+                    ->whereColumn(
+                        'ma.institution_id',
+                        'c.institution_id'
+                    )
+
+                    ->where(
+                        'ma.user_id',
                         $user->id
                     );
             }

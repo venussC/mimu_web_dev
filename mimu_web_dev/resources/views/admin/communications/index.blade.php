@@ -7,6 +7,8 @@
 
 @include('admin.communications.styles')
 
+@include('admin.communications.archive-filters')
+
 @php
 
     $statusLabels = [
@@ -108,10 +110,14 @@
     <h3>Filtrar publicaciones</h3>
 
     <form method="GET"
-          action="{{ route('admin.communications.index', [
-            'module' => $module
-          ]) }}"
-          class="ac-filters">
+    action="{{ route('admin.communications.index', [
+        'module' => $module
+    ]) }}"
+    class="ac-filters">
+
+    <input type="hidden"
+           name="archive"
+           value="{{ $archive ?? 'active' }}">
 
         @if($module === 'calendario')
 
@@ -212,7 +218,13 @@
 
 {{-- CALENDARIO MENSUAL --}}
 
-@if($module === 'calendario')
+@if($module === 'calendario' && ($archive ?? 'active') === 'archived')
+
+    @include('shared.archived-events', [
+        'historyRole' => 'admin'
+    ])
+
+@elseif($module === 'calendario')
 
     <div class="ac-calendar-layout">
 
@@ -488,6 +500,12 @@
 
                     @endif
 
+@if($event->created_by === $userId)
+    @include('admin.communications.archive-actions', ['item' => $event])
+@endif
+
+
+
                 </div>
 
             @empty
@@ -624,7 +642,11 @@
 
                     @endif
 
-                </article>
+                @if($item->created_by === $userId)
+    @include('admin.communications.archive-actions', ['item' => $item])
+@endif
+
+</article>
 
             @endforeach
 

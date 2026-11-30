@@ -415,6 +415,8 @@ class NotificationService
 
             ->where('user_id', $user->id)
 
+            ->whereNull('dismissed_at')
+
             ->where(function ($query) use (
                 $user,
                 $institutionIds,

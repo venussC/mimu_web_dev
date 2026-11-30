@@ -107,9 +107,211 @@
         color: #687386;
     }
 
+    /* FILTROS DE ARCHIVADO */
+
+    .sup-archive-tabs {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 22px 0 12px;
+    }
+
+    .sup-archive-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 17px;
+        border: 1px solid #E0E4E9;
+        border-radius: 11px;
+        background: #FFFFFF;
+        color: #15243F;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+    .sup-archive-tab:hover {
+        background: #F1F4F7;
+    }
+
+    .sup-archive-tab.active {
+        background: #15243F;
+        border-color: #15243F;
+        color: #FFFFFF;
+    }
+
+    .sup-tab-count {
+        background: #EEF0F3;
+        color: #15243F;
+        border-radius: 6px;
+        padding: 3px 7px;
+        font-size: 12px;
+    }
+
+    .sup-archive-tab.active .sup-tab-count {
+        background: rgba(255,255,255,.13);
+        color: #FFFFFF;
+    }
+
+    .sup-archive-help {
+        color: #687386;
+        font-size: 13px;
+        margin-bottom: 24px;
+        line-height: 1.6;
+    }
+
+    /* CONTADORES */
+
+    .sup-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .sup-stat {
+        background: #FFFFFF;
+        border: 1px solid #EAE7E2;
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .sup-stat span {
+        display: block;
+        font-size: 13px;
+        color: #687386;
+        margin-bottom: 9px;
+    }
+
+    .sup-stat strong {
+        color: #15243F;
+        font-size: 28px;
+    }
+
+    .sup-stat.green strong {
+        color: #397D5A;
+    }
+
+    /* ESTADO ARCHIVADO */
+
+    .sup-badges {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .sup-archived-badge {
+        background: #E9EDF2;
+        color: #64748B;
+        border-radius: 8px;
+        padding: 7px 11px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .sup-archived-info {
+        background: #F0F3F7;
+        border: 1px solid #E1E6ED;
+        border-radius: 11px;
+        padding: 14px;
+        color: #64748B;
+        font-size: 13px;
+        line-height: 1.6;
+        margin-top: 17px;
+    }
+
+    /* CUMPLIMIENTO DE TAREAS */
+
+    .sup-progress-panel {
+        margin-top: 20px;
+        padding-top: 17px;
+        border-top: 1px solid #EAE7E2;
+    }
+
+    .sup-progress-title {
+        font-weight: 700;
+        color: #15243F;
+        font-size: 14px;
+        margin-bottom: 13px;
+    }
+
+    .sup-delivery-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .sup-delivery-box {
+        background: #F7F8FA;
+        border-radius: 11px;
+        padding: 14px;
+    }
+
+    .sup-delivery-box strong {
+        display: block;
+        color: #15243F;
+        font-size: 23px;
+        margin-bottom: 5px;
+    }
+
+    .sup-delivery-box span {
+        font-size: 12px;
+        color: #687386;
+    }
+
+    .sup-delivery-box.completed {
+        background: #E8F5ED;
+    }
+
+    .sup-delivery-box.completed strong {
+        color: #397D5A;
+    }
+
+    .sup-delivery-box.pending {
+        background: #FFF3E5;
+    }
+
+    .sup-delivery-box.pending strong {
+        color: #A66B28;
+    }
+
+    .sup-progress-track {
+        height: 8px;
+        background: #EAE7E2;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 16px;
+    }
+
+    .sup-progress-fill {
+        height: 100%;
+        background: #69AF8B;
+        border-radius: 10px;
+    }
+
+    .sup-progress-caption {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        color: #687386;
+        margin-top: 8px;
+    }
+
+    .sup-readonly {
+        color: #687386;
+        font-size: 12px;
+        margin-top: 14px;
+    }
+
     @media (max-width: 750px) {
 
-        .sup-details {
+        .sup-details,
+        .sup-stats,
+        .sup-delivery-grid {
             grid-template-columns: 1fr;
         }
 
@@ -137,6 +339,104 @@
     </a>
 
 </div>
+
+{{-- FILTROS EXCLUSIVOS DE TAREAS --}}
+
+@if($module === 'tareas')
+
+    @php
+
+        $currentArchive = $archive ?? 'active';
+
+        $archiveTabs = [
+            'active' => [
+                'label' => 'Activas',
+                'count' => $activeCount ?? 0
+            ],
+            'archived' => [
+                'label' => 'Archivadas',
+                'count' => $archivedCount ?? 0
+            ],
+            'all' => [
+                'label' => 'Todas',
+                'count' => $totalCount ?? 0
+            ]
+        ];
+
+    @endphp
+
+    <div class="sup-archive-tabs">
+
+        @foreach($archiveTabs as $key => $tab)
+
+            <a href="{{ request()->fullUrlWithQuery([
+                'archive' => $key,
+                'page' => 1
+            ]) }}"
+               class="sup-archive-tab {{ $currentArchive === $key ? 'active' : '' }}">
+
+                {{ $tab['label'] }}
+
+                <span class="sup-tab-count">
+                    {{ $tab['count'] }}
+                </span>
+
+            </a>
+
+        @endforeach
+
+    </div>
+
+    <p class="sup-archive-help">
+
+        @if($currentArchive === 'archived')
+
+            Consulta el historial de tareas archivadas
+            por los docentes y sus registros de cumplimiento.
+
+        @elseif($currentArchive === 'all')
+
+            Consulta todas las tareas de la institución,
+            incluyendo las activas y archivadas.
+
+        @else
+
+            Supervisa las tareas activas y el cumplimiento
+            académico de los estudiantes.
+
+        @endif
+
+    </p>
+
+    <div class="sup-stats">
+
+        <div class="sup-stat green">
+
+            <span>Tareas activas</span>
+
+            <strong>{{ $activeCount ?? 0 }}</strong>
+
+        </div>
+
+        <div class="sup-stat">
+
+            <span>Tareas archivadas</span>
+
+            <strong>{{ $archivedCount ?? 0 }}</strong>
+
+        </div>
+
+        <div class="sup-stat">
+
+            <span>Total de tareas</span>
+
+            <strong>{{ $totalCount ?? 0 }}</strong>
+
+        </div>
+
+    </div>
+
+@endif
 
 <div class="sup-toolbar">
 
@@ -191,41 +491,75 @@
 
             </div>
 
-            @if($module === 'tareas')
+            <div class="sup-badges">
 
-                <span class="mc-pill
-                    {{ strtolower($item->publication_status) }}">
+                @if($module === 'tareas')
 
-                    {{
-                        $statuses[$item->publication_status]
-                        ?? $item->publication_status
-                    }}
+                    @if(!empty($item->archived_at))
 
-                </span>
+                        <span class="sup-archived-badge">
+                            Archivada
+                        </span>
 
-            @elseif($module === 'calificaciones')
+                    @endif
 
-                <span class="mc-pill
-                    {{ $item->published_at
-                        ? 'published'
-                        : 'draft' }}">
+                    <span class="mc-pill {{ strtolower($item->publication_status) }}">
 
-                    {{ $item->published_at
-                        ? 'Publicado'
-                        : 'Borrador' }}
+                        {{
+                            $statuses[$item->publication_status]
+                            ?? $item->publication_status
+                        }}
 
-                </span>
+                    </span>
 
-            @endif
+                @elseif($module === 'calificaciones')
+
+                    <span class="mc-pill {{ $item->published_at ? 'published' : 'draft' }}">
+
+                        {{ $item->published_at
+                            ? 'Publicado'
+                            : 'Borrador' }}
+
+                    </span>
+
+                @endif
+
+            </div>
 
         </div>
+
+        {{-- INFORMACIÓN DE ARCHIVADO --}}
+
+        @if($module === 'tareas' && !empty($item->archived_at))
+
+            <div class="sup-archived-info">
+
+                <strong>Esta tarea está archivada.</strong>
+
+                <br>
+
+                Archivada el
+
+                {{ \Illuminate\Support\Carbon::parse(
+                    $item->archived_at
+                )->setTimezone('America/Panama')
+                 ->format('d/m/Y h:i A') }}
+
+                <br>
+
+                Su información y registros de cumplimiento
+                se conservan para consulta institucional.
+
+            </div>
+
+        @endif
 
         <div class="sup-details">
 
             <div class="sup-detail">
 
                 <span class="sup-detail-label">
-                    Docente responsable de la evaluación o tarea
+                    Docente responsable
                 </span>
 
                 <span class="sup-detail-value">
@@ -266,7 +600,6 @@
 
             </div>
 
-
             {{-- INFORMACIÓN DE TAREAS --}}
 
             @if($module === 'tareas')
@@ -293,7 +626,6 @@
                 </div>
 
             @endif
-
 
             {{-- INFORMACIÓN DE EVALUACIONES --}}
 
@@ -332,7 +664,6 @@
                 </div>
 
             @endif
-
 
             {{-- INFORMACIÓN DE CALIFICACIONES --}}
 
@@ -398,11 +729,126 @@
 
         @if($module === 'calificaciones')
 
-            <p class="sup-description"><strong>Observaciones:</strong> {{ $item->comment ?: 'Sin observaciones.' }}</p>
+            <p class="sup-description">
+                <strong>Observaciones:</strong>
+                {{ $item->comment ?: 'Sin observaciones.' }}
+            </p>
 
         @else
 
-            <p class="sup-description">{{ $item->description ?? '' }}</p>
+            <p class="sup-description">
+                {{ $item->description ?? '' }}
+            </p>
+
+        @endif
+
+        {{-- CUMPLIMIENTO EXCLUSIVO DE TAREAS --}}
+
+        @if($module === 'tareas')
+
+            @php
+
+                $assigned = (int) $item->total_deliveries;
+
+                $submitted = (int) $item->submitted_deliveries;
+
+                $pending = (int) $item->pending_deliveries;
+
+                $percentage = $assigned > 0
+                    ? min(100, round(($submitted / $assigned) * 100))
+                    : 0;
+
+            @endphp
+
+            <div class="sup-progress-panel">
+
+                <div class="sup-progress-title">
+                    Cumplimiento de la tarea
+                </div>
+
+                @if($item->publication_status === 'DRAFT')
+
+                    <p class="sup-subtitle">
+
+                        Esta tarea todavía no ha sido publicada.
+
+                    </p>
+
+                @else
+
+                    <div class="sup-delivery-grid">
+
+                        <div class="sup-delivery-box">
+
+                            <strong>{{ $assigned }}</strong>
+
+                            <span>Estudiantes asignados</span>
+
+                        </div>
+
+                        <div class="sup-delivery-box completed">
+
+                            <strong>{{ $submitted }}</strong>
+
+                            <span>Entregadas</span>
+
+                        </div>
+
+                        <div class="sup-delivery-box pending">
+
+                            <strong>{{ $pending }}</strong>
+
+                            <span>Pendientes</span>
+
+                        </div>
+
+                    </div>
+
+                    @if($assigned > 0)
+
+                        <div class="sup-progress-track"
+                             role="progressbar"
+                             aria-label="Cumplimiento de la tarea"
+                             aria-valuenow="{{ $percentage }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+
+                            <div class="sup-progress-fill"
+                                 style="width: {{ $percentage }}%;">
+
+                            </div>
+
+                        </div>
+
+                        <div class="sup-progress-caption">
+
+                            <span>
+                                {{ $submitted }} de {{ $assigned }}
+                                entregadas
+                            </span>
+
+                            <strong>{{ $percentage }}%</strong>
+
+                        </div>
+
+                    @else
+
+                        <p class="sup-subtitle">
+                            No existen asignaciones individuales.
+                        </p>
+
+                    @endif
+
+                @endif
+
+                <p class="sup-readonly">
+
+                    Consulta institucional en modo de solo lectura.
+                    La gestión de tareas y entregas corresponde al docente.
+
+                </p>
+
+            </div>
 
         @endif
 
@@ -412,12 +858,33 @@
 
     <div class="sup-empty">
 
-        <h3>No hay registros disponibles</h3>
+        @if($module === 'tareas' && ($archive ?? 'active') === 'archived')
 
-        <p>
-            Los registros aparecerán cuando los docentes
-            incorporen información académica.
-        </p>
+            <h3>No hay tareas archivadas</h3>
+
+            <p>
+                Las tareas aparecerán aquí cuando los docentes
+                las archiven.
+            </p>
+
+        @elseif($module === 'tareas')
+
+            <h3>No hay tareas disponibles</h3>
+
+            <p>
+                Puedes consultar otra categoría de tareas.
+            </p>
+
+        @else
+
+            <h3>No hay registros disponibles</h3>
+
+            <p>
+                Los registros aparecerán cuando los docentes
+                incorporen información académica.
+            </p>
+
+        @endif
 
     </div>
 

@@ -191,7 +191,7 @@ Route::middleware([
         'index'
     ])->whereUuid('student');
 
-    // MENSAJES
+        // MENSAJES
 
     Route::get('/messages', [
         MessageController::class,
@@ -208,6 +208,20 @@ Route::middleware([
         'markRead'
     ])->whereUuid('message');
 
+    // ARCHIVAR MENSAJE PERSONAL
+
+    Route::post('/messages/{message}/archive', [
+        MessageController::class,
+        'archive'
+    ])->whereUuid('message');
+
+    // RESTAURAR MENSAJE PERSONAL
+
+    Route::post('/messages/{message}/restore', [
+        MessageController::class,
+        'restore'
+    ])->whereUuid('message');
+
     // PERFIL
 
     Route::get('/profile', [
@@ -220,7 +234,18 @@ Route::middleware([
         'update'
     ])->middleware('throttle:10,1');
 
-    // NOTIFICACIONES
+        // NOTIFICACIONES
+
+    Route::post('/notifications/dismiss-all', [
+        NotificationController::class,
+        'dismissAll'
+    ]);
+
+    Route::post('/notifications/{notification}/dismiss', [
+        NotificationController::class,
+        'dismiss'
+    ])->whereUuid('notification');
+
 
     Route::get('/notifications', [
         NotificationController::class,

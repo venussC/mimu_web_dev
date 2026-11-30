@@ -21,6 +21,10 @@ class TaskController extends Controller
                 'nullable',
                 'in:PENDING,SUBMITTED'
             ],
+            'view' => [
+                'nullable',
+                'in:ACTIVE,ARCHIVED,ALL'
+            ],
         ]);
 
         $record = $access->find(
@@ -28,15 +32,27 @@ class TaskController extends Controller
             $student
         );
 
-        $pending = $school->tasks($record)
+        $view = $validated['view'] ?? 'ALL';
+
+        $base = $school->tasks($record);
+
+        $pending = (clone $base)
             ->where('ta.status', 'PENDING')
             ->count();
 
-        $submitted = $school->tasks($record)
+        $submitted = (clone $base)
             ->where('ta.status', 'SUBMITTED')
             ->count();
 
-        $query = $school->tasks($record)
+        $active = (clone $base)
+            ->whereNull('t.archived_at')
+            ->count();
+
+        $archived = (clone $base)
+            ->whereNotNull('t.archived_at')
+            ->count();
+
+        $query = (clone $base)
 
             ->join(
                 'teaching_assignments as tea',
@@ -74,6 +90,23 @@ class TaskController extends Controller
                 't.created_by'
             );
 
+        if ($view === 'ACTIVE') {
+
+            $query->where(function ($q) {
+
+                $q->whereNull('t.archived_at')
+
+                    ->orWhere(
+                        'ta.status',
+                        'PENDING'
+                    );
+            });
+
+        } elseif ($view === 'ARCHIVED') {
+
+            $query->whereNotNull('t.archived_at');
+        }
+
         if (!empty($validated['status'])) {
 
             $query->where(
@@ -90,6 +123,7 @@ class TaskController extends Controller
                 't.description',
                 't.due_at',
                 't.published_at',
+                't.archived_at',
                 'ta.status',
                 'ta.submitted_at',
                 'su.id as subject_id',
@@ -132,6 +166,11 @@ class TaskController extends Controller
 
                     'published_at' => $task->published_at,
 
+                    'is_archived' =>
+                        $task->archived_at !== null,
+
+                    'archived_at' => $task->archived_at,
+
                     'status' => $task->status,
 
                     'status_label' =>
@@ -157,6 +196,8 @@ class TaskController extends Controller
 
             'student_id' => $record->id,
 
+            'view' => $view,
+
             'counters' => [
 
                 'total' => $pending + $submitted,
@@ -165,7 +206,13 @@ class TaskController extends Controller
 
                 'submitted' => $submitted,
 
+                'active' => $active,
+
+                'archived' => $archived,
+
             ],
+
+            'total_results' => $tasks->count(),
 
             'tasks' => $tasks,
 

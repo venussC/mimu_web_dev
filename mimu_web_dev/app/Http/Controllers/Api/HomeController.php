@@ -144,6 +144,8 @@ class HomeController extends Controller
                 'announcements'
             )
 
+            ->whereNull('c.archived_at')
+
             ->select(
                 'c.id',
                 'c.title',
@@ -170,6 +172,8 @@ class HomeController extends Controller
                 $record,
                 'events'
             )
+
+            ->whereNull('c.archived_at')
 
             ->where('c.starts_at', '>=', now())
 
