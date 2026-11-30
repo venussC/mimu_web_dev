@@ -1,0 +1,282 @@
+.academic-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.academic-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.academic-stat {
+    background: #fff;
+    border: 1px solid #eae7e2;
+    border-radius: 16px;
+    padding: 22px;
+}
+
+.academic-stat strong {
+    display: block;
+    color: #15243f;
+    font-size: 2rem;
+    margin-bottom: 6px;
+}
+
+.academic-stat span {
+    color: #777;
+    font-size: .85rem;
+}
+
+.academic-panel {
+    background: #fff;
+    border: 1px solid #eae7e2;
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 22px;
+}
+
+.academic-panel h3 {
+    color: #15243f;
+    margin: 0 0 16px;
+}
+
+.academic-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.academic-field label {
+    color: #15243f;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.academic-field input:not([type=radio]):not([type=checkbox]),
+.academic-field select,
+.academic-field textarea,
+.academic-search {
+    width: 100%;
+    background: #faf7f2;
+    border: 1px solid #eae7e2;
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #15243f;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.academic-field textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.academic-field small {
+    color: #777;
+}
+
+.academic-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.academic-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.academic-action {
+    display: inline-block;
+    background: #fff0e7;
+    color: #a65330 !important;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: .82rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+
+.academic-action:hover {
+    background: #ffdbca;
+}
+
+.academic-status {
+    display: inline-block;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: .78rem;
+}
+
+.academic-status.published,
+.academic-status.submitted {
+    background: #e3f3e8;
+    color: #32734c;
+}
+
+.academic-status.draft,
+.academic-status.pending {
+    background: #ffeadc;
+    color: #a65330;
+}
+
+.academic-status.other {
+    background: #edf0f5;
+    color: #536079;
+}
+
+.academic-recipient {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff8f3;
+    border: 1px solid #ffeadc;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.academic-recipient input {
+    width: auto !important;
+    accent-color: #b85d38;
+}
+
+.academic-recipient[hidden],
+.academic-panel [hidden] {
+    display: none !important;
+}
+
+.academic-help {
+    background: #fff0e7;
+    color: #a65330;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 20px;
+    font-size: .85rem;
+    line-height: 1.6;
+}
+
+.academic-progress {
+    height: 8px;
+    background: #f1ece7;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 8px;
+}
+
+.academic-progress span {
+    display: block;
+    height: 100%;
+    background: #69b58a;
+    border-radius: 10px;
+}
+
+.academic-description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #536079;
+    line-height: 1.7;
+}
+
+.academic-title-cell {
+    min-width: 180px;
+    overflow-wrap: anywhere;
+}
+
+.academic-title-cell strong {
+    display: block;
+    color: #15243f;
+    margin-bottom: 5px;
+}
+
+.academic-title-cell small {
+    color: #777;
+}
+
+@media (max-width: 750px) {
+
+    .academic-stats,
+    .academic-fields-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .academic-panel {
+        padding: 18px;
+    }
+
+    /* ========================================
+   EVALUACIONES Y CALIFICACIONES
+======================================== */
+
+.grade-student-card {
+    background: #fff8f3;
+    border: 1px solid #f2e4da;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+
+.grade-student-card .academic-toolbar {
+    margin-bottom: 18px;
+}
+
+.grade-student-card strong {
+    color: #15243f;
+    font-size: 1rem;
+}
+
+.grade-student-card input,
+.grade-student-card textarea {
+    background: #fff !important;
+}
+
+.grade-student-card input[type="number"] {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.grade-student-card textarea {
+    min-height: 90px;
+}
+
+.grade-student-card .academic-field {
+    margin-bottom: 0;
+}
+
+.academic-toolbar .ttl {
+    margin-bottom: 0;
+}
+
+.academic-toolbar .ttl h1 {
+    color: #15243f;
+}
+
+tr[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 750px) {
+
+    .grade-student-card {
+        padding: 15px;
+    }
+
+    .grade-student-card .academic-field {
+        margin-bottom: 12px;
+    }
+}
+}

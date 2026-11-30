@@ -13,9 +13,8 @@
         <nav>
             @yield('menu')
         </nav>
-
-        {{-- Temporal: más adelante será un formulario POST que cierre la sesión --}}
-        <form method="GET" action="{{ route('landing') }}">
+<form method="POST" action="{{ route('logout') }}">
+    @csrf
             <button class="out" type="submit">
                 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M10 3a9 9 0 1 0 0 18V3zM14 8l4 4-4 4v-3H9v-2h5z" fill="#fff"/>
