@@ -30,6 +30,7 @@
                         <th>Correo</th>
                         <th>Estudiantes</th>
                         <th>Estado</th>
+                        <th>Acciones</th>
                     </tr>
 
                     @foreach ($guardians as $guardian)
@@ -81,6 +82,35 @@
 
                             </td>
 
+
+                            <td>
+                                @if ($guardian->active_links > 0)
+
+                                    <button type="button"
+                                        onclick="if(confirm('Este tutor tiene estudiantes vinculados. Debes desvincularlos antes de eliminar su cuenta. Deseas ir a Vinculaciones?')) { window.location.href = this.dataset.url; }"
+                                        data-url="{{ route('admin.links.index') }}"
+                                        style="background:#FFF0F0;color:#B91C1C;border:1px solid #FECACA;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600;">
+                                        Eliminar
+                                    </button>
+
+                                @else
+
+                                    <form method="POST"
+                                        action="{{ route('admin.guardians.destroy', ['guardian' => $guardian->id]) }}"
+                                        onsubmit="return confirm('Deseas eliminar esta cuenta? El tutor perdera el acceso a MIMU. Los estudiantes y sus registros escolares se conservaran.');">
+
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="submit"
+                                            style="background:#FFF0F0;color:#B91C1C;border:1px solid #FECACA;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600;">
+                                            Eliminar
+                                        </button>
+
+                                    </form>
+
+                                @endif
+                            </td>
                         </tr>
 
                     @endforeach

@@ -61,6 +61,9 @@ class LinkController extends Controller
                 'u.id', '=', 'sg.guardian_user_id')
             ->where('sg.institution_id', $institutionId)
             ->where('sg.status', 'ACTIVE')
+            ->where('s.status', 'ACTIVE')
+            ->whereNull('u.deleted_at')
+            ->where('u.status', 'ACTIVE')
             ->select(
                 'sg.id',
                 'sg.relationship',
@@ -112,6 +115,11 @@ class LinkController extends Controller
                     'student_id' => 'Estudiante no disponible.',
                 ]);
             }
+
+            DB::table('users')
+                ->where('id', $validated['guardian_id'])
+                ->lockForUpdate()
+                ->first();
 
             $guardianExists = $this->guardians($institutionId)
                 ->where('u.id', $validated['guardian_id'])

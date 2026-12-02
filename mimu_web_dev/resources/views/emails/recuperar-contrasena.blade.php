@@ -41,16 +41,7 @@
 
 </div>
 
-<p style="font-size:13px;">
-    Si el botón no funciona, copia y pega el siguiente enlace
-    en tu navegador:
-</p>
 
-<p style="font-size:12px;word-break:break-all;color:#248D70;">
-    <a href="{{ $urlRecuperacion }}" style="color:#248D70;">
-        {{ $urlRecuperacion }}
-    </a>
-</p>
 
 <div style="background-color:#FFF0E8;border-left:4px solid #E75B4C;border-radius:8px;padding:16px;margin:25px 0;">
 

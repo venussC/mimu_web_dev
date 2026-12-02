@@ -119,8 +119,17 @@ class PasswordResetController extends Controller
 
                 // Generar el enlace según el rol.
 
-                $link = rtrim(
-                    config('app.url'),
+                // Direccion local exclusiva para el emulador Android.
+                $baseUrl = config('app.url');
+
+                if (
+                    app()->environment('local') &&
+                    $recovery['path'] === '/recuperar-app'
+                ) {
+                    $baseUrl = 'http://10.0.2.2:8001';
+                }
+
+                $link = rtrim($baseUrl,
                     '/'
                 )
                     . $recovery['path']

@@ -48,9 +48,34 @@ class StudentController extends Controller
             ->orderBy('name')
             ->get();
 
-        $students = DB::table('students')
-            ->where('institution_id', $institutionId)
-            ->where('status', 'ACTIVE')
+        $filter = $request->query('view', 'ACTIVE');
+
+        if (!in_array($filter, ['ACTIVE', 'INACTIVE', 'ALL'], true)) {
+            $filter = 'ACTIVE';
+        }
+
+        $base = DB::table('students')
+            ->where('institution_id', $institutionId);
+
+        $counts = [
+            'active' => (clone $base)
+                ->where('status', 'ACTIVE')->count(),
+
+            'withdrawn' => (clone $base)
+                ->where('status', 'INACTIVE')
+                ->whereNotNull('withdrawn_at')->count(),
+
+            'total' => (clone $base)->count(),
+        ];
+
+        $students = (clone $base)
+            ->when($filter === 'ACTIVE', function ($query) {
+                $query->where('status', 'ACTIVE');
+            })
+            ->when($filter === 'INACTIVE', function ($query) {
+                $query->where('status', 'INACTIVE')
+                    ->whereNotNull('withdrawn_at');
+            })
             ->orderBy('name')
             ->get();
 
@@ -91,6 +116,8 @@ class StudentController extends Controller
             'students' => $students,
             'groups' => $groups,
             'maxBirthDate' => $today,
+            'filter' => $filter,
+            'counts' => $counts,
         ]);
     }
 
@@ -181,6 +208,191 @@ class StudentController extends Controller
             ->with(
                 'status',
                 'Estudiante registrado y matriculado correctamente.'
+            );
+    }
+
+    // ==========================================
+    // RETIRAR ESTUDIANTE
+    // ==========================================
+
+    public function withdraw(
+        Request $request,
+        string $student
+    ): RedirectResponse {
+
+        abort_unless(Str::isUuid($student), 404);
+
+        $validated = $request->validate([
+            'withdrawal_reason' => [
+                'required', 'string', 'max:255'
+            ],
+        ]);
+
+        $institutionId = $request->session()
+            ->get('institution_id');
+
+        abort_unless($institutionId, 403);
+
+        $today = now('America/Panama')->toDateString();
+
+        DB::transaction(function () use (
+            $student,
+            $institutionId,
+            $validated,
+            $today
+        ) {
+
+            $record = DB::table('students')
+                ->where('id', $student)
+                ->where('institution_id', $institutionId)
+                ->where('status', 'ACTIVE')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($record, 404);
+
+            // Finalizar las matriculas activas.
+            // Conservar todos los registros historicos.
+
+            DB::table('enrollments')
+                ->where('student_id', $student)
+                ->where('institution_id', $institutionId)
+                ->where('status', 'ACTIVE')
+                ->update([
+                    'status' => 'WITHDRAWN',
+                    'end_date' => DB::raw(
+                        'GREATEST(start_date, CURRENT_DATE)'
+                    ),
+                ]);
+
+            // Desactivar las vinculaciones del estudiante.
+            // No eliminar las cuentas de los tutores.
+
+            DB::table('student_guardians')
+                ->where('student_id', $student)
+                ->where('institution_id', $institutionId)
+                ->where('status', 'ACTIVE')
+                ->update([
+                    'status' => 'SUSPENDED',
+                    'is_primary' => false,
+                    'can_receive_notifications' => false,
+                ]);
+
+            DB::table('students')
+                ->where('id', $student)
+                ->where('institution_id', $institutionId)
+                ->update([
+                    'status' => 'INACTIVE',
+                    'withdrawn_at' => now(),
+                    'withdrawal_reason' =>
+                        trim($validated['withdrawal_reason']),
+                    'updated_at' => now(),
+                ]);
+        });
+
+        return redirect()
+            ->route('admin.students.index', [
+                'view' => 'INACTIVE'
+            ])
+            ->with(
+                'status',
+                'Estudiante retirado correctamente. Su historial academico se conserva.'
+            );
+    }
+
+    // ==========================================
+    // REINCORPORAR ESTUDIANTE
+    // ==========================================
+
+    public function reinstate(
+        Request $request,
+        string $student
+    ): RedirectResponse {
+
+        abort_unless(Str::isUuid($student), 404);
+
+        $validated = $request->validate([
+            'group_id' => ['required', 'uuid'],
+        ]);
+
+        $institutionId = $request->session()
+            ->get('institution_id');
+
+        abort_unless($institutionId, 403);
+
+        $today = now('America/Panama')->toDateString();
+
+        DB::transaction(function () use (
+            $student,
+            $institutionId,
+            $validated,
+            $today
+        ) {
+
+            $record = DB::table('students')
+                ->where('id', $student)
+                ->where('institution_id', $institutionId)
+                ->where('status', 'INACTIVE')
+                ->whereNotNull('withdrawn_at')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($record, 404);
+
+            $group = $this->availableGroups($institutionId)
+                ->where('g.id', $validated['group_id'])
+                ->select('g.id')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$group) {
+                throw ValidationException::withMessages([
+                    'group_id' => 'El grupo seleccionado no esta disponible.',
+                ]);
+            }
+
+            $activeEnrollment = DB::table('enrollments')
+                ->where('student_id', $student)
+                ->where('institution_id', $institutionId)
+                ->where('status', 'ACTIVE')
+                ->exists();
+
+            if ($activeEnrollment) {
+                throw ValidationException::withMessages([
+                    'group_id' => 'El estudiante ya tiene una matricula activa.',
+                ]);
+            }
+
+            // Crear una nueva matricula.
+            // No sobrescribir las matriculas anteriores.
+
+            DB::table('enrollments')->insert([
+                'id' => (string) Str::uuid(),
+                'institution_id' => $institutionId,
+                'student_id' => $student,
+                'group_id' => $group->id,
+                'start_date' => $today,
+                'end_date' => null,
+                'status' => 'ACTIVE',
+            ]);
+
+            DB::table('students')
+                ->where('id', $student)
+                ->where('institution_id', $institutionId)
+                ->update([
+                    'status' => 'ACTIVE',
+                    'updated_at' => now(),
+                ]);
+
+            // Los tutores deben vincularse nuevamente
+            // desde el modulo de Vinculaciones.
+        });
+
+        return redirect()
+            ->route('admin.students.index')
+            ->with(
+                'status',
+                'Estudiante reincorporado. Recuerda vincular nuevamente a sus tutores.'
             );
     }
 }

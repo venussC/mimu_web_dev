@@ -6,16 +6,47 @@
 @section('page')
 <div class="ttl">
     <h1>Estudiantes</h1>
-    <p>{{ $students->count() }} estudiantes registrados</p>
+    <p>Gestion de estudiantes y matriculas</p>
+</div>
+
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+
+    @foreach ([
+        'ACTIVE' => ['Activos', $counts['active']],
+        'INACTIVE' => ['Retirados', $counts['withdrawn']],
+        'ALL' => ['Todos', $counts['total']]
+    ] as $key => $item)
+
+        <a href="{{ route('admin.students.index', ['view' => $key]) }}"
+           style="flex:1;min-width:110px;padding:15px;border-radius:12px;text-decoration:none;border:1px solid #BDE3D4;background:{{ $filter === $key ? '#DDF4EB' : '#FFFFFF' }};color:#0D1934;">
+
+            <div style="font-size:13px;">
+                {{ $item[0] }}
+            </div>
+
+            <strong style="font-size:25px;color:#248D70;">
+                {{ $item[1] }}
+            </strong>
+
+        </a>
+
+    @endforeach
+
 </div>
 
 <div class="two">
     <div class="box">
-        <h3>Estudiantes matriculados</h3>
+        <h3>
+            {{ match($filter) {
+                'INACTIVE' => 'Estudiantes retirados',
+                'ALL' => 'Todos los estudiantes',
+                default => 'Estudiantes matriculados'
+            } }}
+        </h3>
 
         @if ($students->isEmpty())
             <p class="mut">
-                Todavía no hay estudiantes registrados.
+                No hay estudiantes en esta categoria.
             </p>
         @else
             <div class="tw">
@@ -26,6 +57,8 @@
                         <th>Sexo</th>
                         <th>Grupo</th>
                         <th>Alergias/enfermedades</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
                     </tr>
 
                     @foreach ($students as $student)
@@ -57,6 +90,173 @@
 
                             <td>
                                 {{ $student->allergies ?: 'Ninguna' }}
+                            </td>
+
+                            <td>
+                                @if ($student->status === 'ACTIVE')
+                                    <span style="color:#248D70;font-weight:600;">
+                                        Activo
+                                    </span>
+                                @elseif ($student->status === 'INACTIVE' && $student->withdrawn_at)
+                                    <span style="color:#B45309;font-weight:600;">
+                                        Retirado
+                                    </span>
+
+                                    <div style="font-size:11px;margin-top:5px;">
+                                        {{ \Carbon\Carbon::parse($student->withdrawn_at)->timezone('America/Panama')->format('d/m/Y') }}
+                                    </div>
+
+                                    <div style="font-size:11px;margin-top:4px;">
+                                        {{ $student->withdrawal_reason }}
+                                    </div>
+                                @elseif ($student->status === 'GRADUATED')
+                                    Graduado
+                                @else
+                                    Inactivo
+                                @endif
+                            </td>
+
+                            <td>
+
+                                @if ($student->status === 'ACTIVE')
+
+                                    <button type="button"
+                                        onclick="document.getElementById('withdraw-{{ $student->id }}').showModal()"
+                                        style="background:#FFF0F0;color:#B91C1C;border:1px solid #FECACA;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600;">
+                                        Retirar
+                                    </button>
+
+                                    <dialog id="withdraw-{{ $student->id }}"
+                                        style="width:90%;max-width:440px;border:1px solid #DCE5E0;border-radius:16px;padding:24px;background:#FFFFFF;color:#0D1934;">
+
+                                        <h3>Retirar estudiante</h3>
+
+                                        <p>
+                                            {{ $student->name }}
+                                            {{ $student->last_name }}
+                                        </p>
+
+                                        <p style="font-size:13px;line-height:1.6;">
+                                            Se finalizara su matricula y se
+                                            desactivaran las vinculaciones
+                                            con sus tutores. Su historial
+                                            academico se conservara.
+                                        </p>
+
+                                        <form method="POST"
+                                            action="{{ route('admin.students.withdraw', ['student' => $student->id]) }}">
+
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <label>Motivo del retiro</label>
+
+                                            <select name="withdrawal_reason"
+                                                required
+                                                style="width:100%;margin:8px 0 18px;">
+
+                                                <option value="">
+                                                    Selecciona un motivo
+                                                </option>
+
+                                                <option>Cambio de institucion educativa</option>
+                                                <option>Mudanza a otra provincia</option>
+                                                <option>Traslado a otro pais</option>
+                                                <option>Motivos personales o familiares</option>
+                                                <option>Otro motivo</option>
+
+                                            </select>
+
+                                            <div style="display:flex;gap:10px;justify-content:flex-end;">
+
+                                                <button type="button"
+                                                    onclick="this.closest('dialog').close()"
+                                                    style="padding:10px;border:1px solid #DCE5E0;border-radius:8px;background:white;cursor:pointer;">
+                                                    Cancelar
+                                                </button>
+
+                                                <button type="submit"
+                                                    style="background:#B91C1C;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer;">
+                                                    Confirmar retiro
+                                                </button>
+
+                                            </div>
+
+                                        </form>
+
+                                    </dialog>
+
+                                @elseif ($student->status === 'INACTIVE' && $student->withdrawn_at)
+
+                                    <button type="button"
+                                        onclick="document.getElementById('reinstate-{{ $student->id }}').showModal()"
+                                        style="background:#EAF8F3;color:#248D70;border:1px solid #BDE3D4;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600;">
+                                        Reincorporar
+                                    </button>
+
+                                    <dialog id="reinstate-{{ $student->id }}"
+                                        style="width:90%;max-width:440px;border:1px solid #DCE5E0;border-radius:16px;padding:24px;background:#FFFFFF;color:#0D1934;">
+
+                                        <h3>Reincorporar estudiante</h3>
+
+                                        <p>
+                                            {{ $student->name }}
+                                            {{ $student->last_name }}
+                                        </p>
+
+                                        <p style="font-size:13px;line-height:1.6;">
+                                            Selecciona su nuevo grupo.
+                                            Despues deberas vincular nuevamente
+                                            a sus padres o tutores.
+                                        </p>
+
+                                        <form method="POST"
+                                            action="{{ route('admin.students.reinstate', ['student' => $student->id]) }}">
+
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <label>Grupo asignado</label>
+
+                                            <select name="group_id"
+                                                required
+                                                style="width:100%;margin:8px 0 18px;">
+
+                                                <option value="">
+                                                    Selecciona un grupo
+                                                </option>
+
+                                                @foreach ($groups as $group)
+                                                    <option value="{{ $group->id }}">
+                                                        {{ $group->name }}
+                                                    </option>
+                                                @endforeach
+
+                                            </select>
+
+                                            <div style="display:flex;gap:10px;justify-content:flex-end;">
+
+                                                <button type="button"
+                                                    onclick="this.closest('dialog').close()"
+                                                    style="padding:10px;border:1px solid #DCE5E0;border-radius:8px;background:white;cursor:pointer;">
+                                                    Cancelar
+                                                </button>
+
+                                                <button type="submit"
+                                                    style="background:#248D70;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer;">
+                                                    Confirmar reincorporacion
+                                                </button>
+
+                                            </div>
+
+                                        </form>
+
+                                    </dialog>
+
+                                @else
+                                    -
+                                @endif
+
                             </td>
                         </tr>
                     @endforeach

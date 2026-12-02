@@ -445,6 +445,12 @@ Route::prefix('admin')
             'store'
         ])->name('guardians.store');
 
+        Route::delete('/tutores/{guardian}', [
+            GuardianController::class,
+            'destroy'
+        ])->whereUuid('guardian')
+          ->name('guardians.destroy');
+
 
         // ========================================
         // ESTUDIANTES
@@ -459,6 +465,18 @@ Route::prefix('admin')
             StudentController::class,
             'store'
         ])->name('students.store');
+
+        Route::patch('/estudiantes/{student}/retirar', [
+            StudentController::class,
+            'withdraw'
+        ])->whereUuid('student')
+          ->name('students.withdraw');
+
+        Route::patch('/estudiantes/{student}/reincorporar', [
+            StudentController::class,
+            'reinstate'
+        ])->whereUuid('student')
+          ->name('students.reinstate');
 
 
         // ========================================
@@ -619,3 +637,23 @@ Route::prefix('admin')
           ->name('communications.manage');
 
     });
+
+Route::get('/recuperar-app', function (\Illuminate\Http\Request $request) {
+
+    $token = $request->query('token', '');
+
+    abort_unless(
+        is_string($token) &&
+        preg_match('/^[a-f0-9]{64}$/D', $token),
+        400,
+        'El enlace de recuperacion no es valido.'
+    );
+
+    return response()
+        ->view('auth.recuperar-app', [
+            'deepLink' => 'mimu://recuperar?token=' . $token,
+        ])
+        ->header('Cache-Control', 'no-store, private')
+        ->header('Referrer-Policy', 'no-referrer');
+
+})->name('password.reset.app');

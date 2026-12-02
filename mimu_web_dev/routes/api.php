@@ -266,3 +266,9 @@ Route::middleware([
     )->whereUuid('notification');
 
 });
+
+
+Route::post(
+    '/contact',
+    [\App\Http\Controllers\Api\ContactController::class, 'send']
+)->middleware(['api.auth', 'api.ready', 'throttle:10,1']);
