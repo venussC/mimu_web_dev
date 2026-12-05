@@ -7,15 +7,12 @@
     <title>@yield('title', 'MIMU · La escuela en tu bolsillo')</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
-<<<<<<< HEAD
-    <link rel="stylesheet" href="{{ assets('css/tokens.css') }}">
-    <link rel="stylesheet" href="{{ assets('css/styles.css') }}">
-    <link rel="stylesheet" href="{{ assets('css/responsive.css') }}">
-    <link rel="stylesheet" href="{{ assets('css/laravel.css') }}">
-      <link rel="stylesheet" href="{{ asset('css/academic.css') }}">
-    
-=======
 
+    <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/laravel.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/academic.css') }}">
 </head>
 <body>
     @yield('content')

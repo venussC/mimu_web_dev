@@ -31,13 +31,19 @@
                aria-label="Contraseña"
                autocomplete="current-password">
 
-        <button type="button"
+     <!--   <button type="button"
                 class="fg"
-                onclick="window.location.href='{{ route('password.request') }}'">
+                onclick="window.location.href='{{ route("password.request")}}'">
 
             ¿Olvidaste tu contraseña?
 
-        </button>
+            //onclick="window.location.href='{{ route("password.request") }}'"
+
+        </button> -->
+
+        <!--Agregando cambio al botón que tiraba error-->
+
+        <a class="fg" href="{{ route('password.request') }}">¿Olvidaste tu contraseña?</a>
 
         <p class="e" role="alert">
             {{ $errors->first() }}
